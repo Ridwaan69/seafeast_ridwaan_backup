@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'cart_provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 // ⬇️ added this import for the footer
 import '/app_bottom_bar.dart';
@@ -21,6 +22,50 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   PaymentMethod _method = PaymentMethod.card;
   CardInfo? _savedCard;
 
+  Future<void> _placeOrder(double total) async {
+    final supabase = Supabase.instance.client;
+    final user = supabase.auth.currentUser;
+
+    if (user == null) throw Exception('User not logged in');
+
+    final cartItems = context.read<CartProvider>().lines;
+
+    if (cartItems.isEmpty) {
+      throw Exception('Cart is empty!');
+    }
+
+    final response = await supabase.from('orders').insert({
+      'user_id': user.id,
+      'status': _method == PaymentMethod.cash ? 'pending' : 'completed',
+      'total': total,
+    }).select(); // returns List<dynamic>
+
+    if (response.isEmpty) {
+      throw Exception('Failed to create order');
+    }
+
+    final order = response.first;
+    final orderId = order['id'];
+
+    if (orderId == null) {
+      throw Exception('Order ID is null');
+    }
+
+    final orderItems = cartItems.map((line) {
+      return {
+        'order_id': orderId,
+        'menu_item_id': line.item.id,
+        'name': line.item.name,
+        'price': line.item.price,
+        'selected_options': line.selected,
+        'quantity': line.qty,
+      };
+    }).toList();
+
+    final insertItems = await supabase.from('order_items').insert(orderItems);
+    debugPrint('Inserted order items: $insertItems');
+  }
+
   @override
   Widget build(BuildContext context) {
     final subtotal = context.watch<CartProvider>().subtotal;
@@ -28,7 +73,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     const deliveryCharge = 50.0;
     const discount = 0.0;
     final total =
-    (subtotal + deliveryCharge - discount).clamp(0, double.infinity) as double;
+        (subtotal + deliveryCharge - discount).clamp(0, double.infinity)
+            as double;
 
     return Scaffold(
       backgroundColor: kAqua,
@@ -41,8 +87,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         children: [
           const SizedBox(height: 6),
-          const Text('Choose your payment option',
-              style: TextStyle(fontWeight: FontWeight.w600)),
+          const Text(
+            'Choose your payment option',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height: 10),
 
           Row(
@@ -95,7 +143,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               ? 'No master card added'
                               : '**** **** **** ${_savedCard!.last4}',
                           style: const TextStyle(
-                              color: Colors.white, fontSize: 18),
+                            color: Colors.white,
+                            fontSize: 18,
+                          ),
                         ),
                       ),
                     ),
@@ -110,7 +160,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.add),
-                    label: Text(_savedCard == null ? 'ADD NEW' : 'REPLACE CARD'),
+                    label: Text(
+                      _savedCard == null ? 'ADD NEW' : 'REPLACE CARD',
+                    ),
                     onPressed: () async {
                       final added = await Navigator.push<CardInfo>(
                         context,
@@ -133,13 +185,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           const SizedBox(height: 20),
           Row(
             children: [
-              const Text('TOTAL:',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              const Text(
+                'TOTAL:',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              ),
               const Spacer(),
               Text(
                 '$currency${total.toStringAsFixed(2)}',
-                style:
-                const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ],
           ),
@@ -151,13 +207,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               style: FilledButton.styleFrom(
                 backgroundColor: kDeepBlue,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               onPressed: () async {
                 if (_method == PaymentMethod.card && _savedCard == null) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                        content: Text('Please add a card or choose Cash')),
+                      content: Text('Please add a card or choose Cash'),
+                    ),
                   );
                   return;
                 }
@@ -180,7 +238,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           Expanded(
                             child: FilledButton(
                               style: FilledButton.styleFrom(
-                                backgroundColor: Colors.grey.shade300, // 👈 background color for Cancel
+                                backgroundColor: Colors
+                                    .grey
+                                    .shade300, // 👈 background color for Cancel
                                 foregroundColor: Colors.black, // text color
                               ),
                               onPressed: () => Navigator.pop(context, false),
@@ -191,7 +251,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           Expanded(
                             child: FilledButton(
                               style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFF146C72), // your deep blue
+                                backgroundColor: const Color(
+                                  0xFF146C72,
+                                ), // your deep blue
                               ),
                               onPressed: () => Navigator.pop(context, true),
                               child: const Text('Confirm'),
@@ -203,15 +265,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                 );
 
-
                 if (ok == true && context.mounted) {
+                  await _placeOrder(total);
                   context.read<CartProvider>().clear();
                   if (!mounted) return;
                   await showDialog<void>(
                     context: context,
                     builder: (_) => AlertDialog(
-                      icon: const Icon(Icons.check_circle,
-                          size: 48, color: Colors.green),
+                      icon: const Icon(
+                        Icons.check_circle,
+                        size: 48,
+                        color: Colors.green,
+                      ),
                       title: Text(
                         _method == PaymentMethod.cash
                             ? 'Order confirmed'
@@ -219,9 +284,27 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
                       content: const Text('Your order has been placed!'),
                       actions: [
-                        FilledButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('OK'),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            FilledButton(
+                              onPressed: () => Navigator.pop(
+                                context,
+                              ), // close success dialog
+
+                              child: const Text('OK'),
+                            ),
+                            const SizedBox(height: 8),
+                            OutlinedButton(
+                              onPressed: () {
+                                Navigator.of(
+                                  context,
+                                  rootNavigator: true,
+                                ).pushNamed('/orders');
+                              },
+                              child: const Text('View Orders'),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -230,18 +313,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   Navigator.pop(context); // back to cart
                 }
               },
-              child:Text(
-    _method == PaymentMethod.cash
-    ? 'Confirm Order'
-        : 'Confirm Order and Pay',
-    ),
+              child: Text(
+                _method == PaymentMethod.cash
+                    ? 'Confirm Order'
+                    : 'Confirm Order and Pay',
+              ),
             ),
           ),
         ],
       ),
 
       // ⬇️ footer (bottom navigation) ONLY on checkout
-      bottomNavigationBar:  AppBottomBar(activeIndex: 2),
+      bottomNavigationBar: AppBottomBar(activeIndex: 2),
     );
   }
 }
@@ -251,7 +334,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 class CardInfo {
   final String holderName;
   final String number; // e.g. "2134 1234 1234 1234"
-  final String exp;    // "mm/yyyy"
+  final String exp; // "mm/yyyy"
   final String cvc;
 
   CardInfo({
@@ -277,8 +360,9 @@ class AddCardScreen extends StatefulWidget {
 
 class _AddCardScreenState extends State<AddCardScreen> {
   final _form = GlobalKey<FormState>();
-  late final TextEditingController _name =
-  TextEditingController(text: widget.initial?.holderName ?? 'Peter Parker');
+  late final TextEditingController _name = TextEditingController(
+    text: widget.initial?.holderName ?? 'Peter Parker',
+  );
   final _number = TextEditingController();
   final _exp = TextEditingController();
   final _cvc = TextEditingController();
@@ -321,7 +405,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
               controller: _name,
               decoration: _input('Peter Parker'),
               validator: (v) =>
-              (v == null || v.trim().isEmpty) ? 'Required' : null,
+                  (v == null || v.trim().isEmpty) ? 'Required' : null,
             ),
             const SizedBox(height: 14),
 
@@ -334,8 +418,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
                 _CardNumberFormatter(),
               ],
               decoration: _input('2134 1234 1234 1234'),
-              validator: (v) =>
-              (v == null || v.replaceAll(' ', '').length < 16)
+              validator: (v) => (v == null || v.replaceAll(' ', '').length < 16)
                   ? 'Enter a valid number'
                   : null,
             ),
@@ -357,7 +440,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
                         ],
                         decoration: _input('mm/yyyy'),
                         validator: (v) =>
-                        (v == null || !RegExp(r'^\d{2}/\d{4}$').hasMatch(v))
+                            (v == null || !RegExp(r'^\d{2}/\d{4}$').hasMatch(v))
                             ? 'Invalid date'
                             : null,
                       ),
@@ -379,7 +462,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
                         ],
                         decoration: _input('***'),
                         validator: (v) =>
-                        (v == null || v.length < 3) ? 'Invalid CVC' : null,
+                            (v == null || v.length < 3) ? 'Invalid CVC' : null,
                       ),
                     ],
                   ),
@@ -394,7 +477,8 @@ class _AddCardScreenState extends State<AddCardScreen> {
                 style: FilledButton.styleFrom(
                   backgroundColor: kDeepBlue,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 onPressed: () {
                   if (!_form.currentState!.validate()) return;
@@ -419,8 +503,7 @@ class _AddCardScreenState extends State<AddCardScreen> {
     hintText: hint,
     filled: true,
     fillColor: Colors.white,
-    contentPadding:
-    const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide.none,
@@ -437,9 +520,14 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
-      child: Text(text,
-          style: const TextStyle(
-              color: Colors.black54, fontSize: 12, letterSpacing: .3)),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.black54,
+          fontSize: 12,
+          letterSpacing: .3,
+        ),
+      ),
     );
   }
 }
@@ -476,9 +564,13 @@ class _PaymentTile extends StatelessWidget {
           children: [
             Icon(icon, size: 28, color: kDeepBlue),
             const SizedBox(height: 8),
-            Text(label,
-                style: const TextStyle(
-                    fontWeight: FontWeight.w600, color: kDeepBlue)),
+            Text(
+              label,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                color: kDeepBlue,
+              ),
+            ),
             if (selected)
               const Padding(
                 padding: EdgeInsets.only(top: 4),
@@ -494,7 +586,9 @@ class _PaymentTile extends StatelessWidget {
 class _CardNumberFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
-      TextEditingValue oldValue, TextEditingValue newValue) {
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     final digits = newValue.text.replaceAll(' ', '');
     final buf = StringBuffer();
     for (var i = 0; i < digits.length; i++) {
@@ -512,7 +606,9 @@ class _CardNumberFormatter extends TextInputFormatter {
 class _ExpiryFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
-      TextEditingValue oldValue, TextEditingValue newValue) {
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     var d = newValue.text.replaceAll('/', '');
     if (d.length > 6) d = d.substring(0, 6);
     if (d.length >= 3) d = '${d.substring(0, 2)}/${d.substring(2)}';

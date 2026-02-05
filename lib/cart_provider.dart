@@ -33,12 +33,11 @@ class CartProvider extends ChangeNotifier {
 
   int get totalItems => _lines.fold(0, (s, l) => s + l.qty);
 
-  double get subtotal =>
-      _lines.fold(0.0, (s, l) => s + (l.item.price * l.qty));
+  double get subtotal => _lines.fold(0.0, (s, l) => s + (l.item.price * l.qty));
 
   void add(MenuItem item, {int qty = 1, List<String> selected = const []}) {
     final idx = _lines.indexWhere(
-          (l) => l.item.id == item.id && _sameOptions(l.selected, selected),
+      (l) => l.item.id == item.id && _sameOptions(l.selected, selected),
     );
     if (idx >= 0) {
       _lines[idx].qty += qty;

@@ -392,7 +392,11 @@ final _sections = <MenuSectionData>[
       choices: [
         ChoiceGroup(
           title: 'Customizations',
-          options: ['Extra Berry Compote', 'Whipped Cream', 'Chocolate Drizzle'],
+          options: [
+            'Extra Berry Compote',
+            'Whipped Cream',
+            'Chocolate Drizzle',
+          ],
         ),
       ],
     ),
@@ -441,7 +445,6 @@ final _sections = <MenuSectionData>[
   ]),
 ];
 
-
 double _adaptiveCardHeight(BuildContext context) {
   final h = MediaQuery.of(context).size.height;
   final proposed = h * 0.95; // more space on tiny phones
@@ -468,22 +471,29 @@ class MenuScreen extends StatelessWidget {
           backgroundColor: kAqua,
           centerTitle: true,
           title: const Text('SEAFEAST Menu'),
-
         ),
 
-        bottomNavigationBar:  AppBottomBar(activeIndex: 0),
+        bottomNavigationBar: AppBottomBar(activeIndex: 0),
 
         body: Column(
           children: [
+            const SizedBox(height: 8),
+            const BestSellingSection(), // <-- add best-selling dishes here
+            const SizedBox(height: 12),
+
             Material(
               color: kAqua,
               child: TabBar(
                 isScrollable: false,
                 labelPadding: EdgeInsets.zero,
-                labelStyle:
-                const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                unselectedLabelStyle:
-                const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                labelStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+                unselectedLabelStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
                 labelColor: kDeepBlue,
                 unselectedLabelColor: const Color(0xFF2B5B66),
                 indicatorColor: kDeepBlue,
@@ -550,17 +560,17 @@ class _SectionView extends StatelessWidget {
 
             final gridDelegate = cross == 1
                 ? SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 1,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-              mainAxisExtent: _adaptiveCardHeight(context),
-            )
+                    crossAxisCount: 1,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                    mainAxisExtent: _adaptiveCardHeight(context),
+                  )
                 : SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: cross,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-              childAspectRatio: (cross == 3 ? 0.70 : 0.78),
-            );
+                    crossAxisCount: cross,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                    childAspectRatio: (cross == 3 ? 0.70 : 0.78),
+                  );
 
             return GridView.builder(
               shrinkWrap: true,
@@ -576,7 +586,6 @@ class _SectionView extends StatelessWidget {
     );
   }
 }
-
 
 class _AppBottomBar extends StatelessWidget {
   final int activeIndex; // 0: home, 1: profile, 2: cart
@@ -608,8 +617,14 @@ class _AppBottomBar extends StatelessWidget {
       selectedItemColor: kDeepBlue,
       unselectedItemColor: kDeepBlue.withOpacity(0.6),
       items: [
-        const BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: ''),
-        const BottomNavigationBarItem(icon: Icon(Icons.person_rounded), label: ''),
+        const BottomNavigationBarItem(
+          icon: Icon(Icons.home_rounded),
+          label: '',
+        ),
+        const BottomNavigationBarItem(
+          icon: Icon(Icons.person_rounded),
+          label: '',
+        ),
         BottomNavigationBarItem(
           label: '',
           icon: Stack(
@@ -626,7 +641,10 @@ class _AppBottomBar extends StatelessWidget {
                       color: Colors.red,
                       shape: BoxShape.circle,
                     ),
-                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                    constraints: const BoxConstraints(
+                      minWidth: 16,
+                      minHeight: 16,
+                    ),
                     child: Text(
                       '$cartCount',
                       textAlign: TextAlign.center,
@@ -691,7 +709,10 @@ class _MenuCardState extends State<_MenuCard> {
                 Expanded(
                   child: Text(
                     d.name,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
                   ),
                 ),
                 Text(
@@ -704,44 +725,61 @@ class _MenuCardState extends State<_MenuCard> {
               ],
             ),
             const SizedBox(height: 6),
-            Text(d.description, style: const TextStyle(color: Colors.black87, fontSize: 13.5)),
+            Text(
+              d.description,
+              style: const TextStyle(color: Colors.black87, fontSize: 13.5),
+            ),
             const SizedBox(height: 6),
-            Text('Allergens: ${d.allergens}', style: const TextStyle(color: Color(0xFFE67E22), fontSize: 12.5)),
+            Text(
+              'Allergens: ${d.allergens}',
+              style: const TextStyle(color: Color(0xFFE67E22), fontSize: 12.5),
+            ),
             const SizedBox(height: 8),
 
             for (final g in d.choices) ...[
-              Text(g.title, style: const TextStyle(color: kDeepBlue, fontWeight: FontWeight.w700, fontSize: 13)),
+              Text(
+                g.title,
+                style: const TextStyle(
+                  color: kDeepBlue,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 8,
                 runSpacing: 4,
                 children: g.singleSelect
                     ? g.options.map((o) {
-                  final selected = single[g.title] == o;
-                  return ChoiceChip(
-                    label: Text(o),
-                    selected: selected,
-                    onSelected: (_) => setState(() => single[g.title] = o),
-                  );
-                }).toList()
+                        final selected = single[g.title] == o;
+                        return ChoiceChip(
+                          label: Text(o),
+                          selected: selected,
+                          onSelected: (_) =>
+                              setState(() => single[g.title] = o),
+                        );
+                      }).toList()
                     : g.options.map((o) {
-                  final set = multi[g.title]!;
-                  final selected = set.contains(o);
-                  return FilterChip(
-                    label: Text(o),
-                    selected: selected,
-                    onSelected: (sel) => setState(() {
-                      sel ? set.add(o) : set.remove(o);
-                    }),
-                  );
-                }).toList(),
+                        final set = multi[g.title]!;
+                        final selected = set.contains(o);
+                        return FilterChip(
+                          label: Text(o),
+                          selected: selected,
+                          onSelected: (sel) => setState(() {
+                            sel ? set.add(o) : set.remove(o);
+                          }),
+                        );
+                      }).toList(),
               ),
               const SizedBox(height: 10),
             ],
 
             Row(
               children: [
-                const Text('Quantity:', style: TextStyle(fontWeight: FontWeight.w600)),
+                const Text(
+                  'Quantity:',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(width: 8),
                 IconButton(
                   icon: const Icon(Icons.remove_circle_outline),
@@ -786,7 +824,9 @@ class _MenuCardState extends State<_MenuCard> {
                   setState(() => qty = 1); // reset after adding
 
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('${d.name} ×$addedQty added to cart')),
+                    SnackBar(
+                      content: Text('${d.name} ×$addedQty added to cart'),
+                    ),
                   );
                 },
                 style: FilledButton.styleFrom(
@@ -822,18 +862,94 @@ class _MenuImage extends StatelessWidget {
       child: Center(
         child: isHttp
             ? Image.network(
-          pathOrUrl,
-          fit: BoxFit.contain,
-          width: double.infinity,
-          height: double.infinity,
-        )
+                pathOrUrl,
+                fit: BoxFit.contain,
+                width: double.infinity,
+                height: double.infinity,
+              )
             : Image.asset(
-          pathOrUrl,
-          fit: BoxFit.contain,
-          width: double.infinity,
-          height: double.infinity,
-          errorBuilder: (_, __, ___) => const Text('Image not found'),
-        ),
+                pathOrUrl,
+                fit: BoxFit.contain,
+                width: double.infinity,
+                height: double.infinity,
+                errorBuilder: (_, __, ___) => const Text('Image not found'),
+              ),
+      ),
+    );
+  }
+}
+
+class BestSellingSection extends StatelessWidget {
+  const BestSellingSection({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // Pick some best-selling dishes from your existing menu (_sections)
+    final List<MenuCardData> bestSellingDishes = [
+      _sections
+          .firstWhere((s) => s.title == 'Main Courses')
+          .items
+          .firstWhere((d) => d.id == 'main_lobster'),
+      _sections
+          .firstWhere((s) => s.title == 'Starters')
+          .items
+          .firstWhere((d) => d.id == 'starter_calamari'),
+      _sections
+          .firstWhere((s) => s.title == 'Desserts')
+          .items
+          .firstWhere((d) => d.id == 'dessert_lava'),
+    ];
+
+    return SizedBox(
+      height: 255, // adjust height to prevent overflow
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        shrinkWrap: true,
+        itemCount: bestSellingDishes.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (context, index) {
+          final dish = bestSellingDishes[index];
+          return SizedBox(
+            width: 180,
+            child: Card(
+              color: Colors.orange[50],
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _MenuImage(pathOrUrl: dish.image),
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          dish.name,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: kDeepBlue,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Rs ${dish.price.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: Colors.green,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
